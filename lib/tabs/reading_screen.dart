@@ -16,15 +16,11 @@ import 'package:otzaria/tabs/models/pdf_tab.dart';
 import 'package:otzaria/tabs/models/searching_tab.dart';
 import 'package:otzaria/tabs/models/tab.dart';
 import 'package:otzaria/tabs/models/text_tab.dart';
-import 'package:otzaria/search/view/full_text_search_screen.dart';
 import 'package:otzaria/text_book/bloc/text_book_bloc.dart';
 import 'package:otzaria/text_book/bloc/text_book_event.dart';
 import 'package:otzaria/text_book/bloc/text_book_state.dart';
 import 'package:otzaria/text_book/view/text_book_screen.dart';
-import 'package:otzaria/daf_yomi/calendar.dart';
 import 'package:otzaria/utils/text_manipulation.dart';
-import 'package:otzaria/workspaces/view/workspace_switcher_dialog.dart';
-import 'package:otzaria/history/history_dialog.dart';
 import 'package:flutter_settings_screens/flutter_settings_screens.dart';
 
 
@@ -82,24 +78,6 @@ class _ReadingScreenState extends State<ReadingScreen>
                     child: const Text('דפדף בספרייה'),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: TextButton(
-                    onPressed: () {
-                      _showHistoryDialog(context);
-                    },
-                    child: const Text('הצג היסטוריה'),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: TextButton(
-                    onPressed: () {
-                      _showSaveWorkspaceDialog(context);
-                    },
-                    child: const Text('החלף שולחן עבודה'),
-                  ),
-                )
               ],
             ),
           );
@@ -133,11 +111,7 @@ class _ReadingScreenState extends State<ReadingScreen>
                           .toList(),
                     ),
                   ),
-                  leading: IconButton(
-                    icon: const Icon(Icons.add_to_queue),
-                    tooltip: 'החלף שולחן עבודה',
-                    onPressed: () => _showSaveWorkspaceDialog(context),
-                  ),
+                  automaticallyImplyLeading: false,
                 ),
                 body: SizedBox.fromSize(
                   size: MediaQuery.of(context).size,
@@ -288,13 +262,6 @@ class _ReadingScreenState extends State<ReadingScreen>
             },
             tab: tab,
           ));
-    } else if (tab is SearchingTab) {
-      return FullTextSearchScreen(
-        tab: tab,
-        openBookCallback: (tab, {int index = 1}) {
-          context.read<TabsBloc>().add(AddTab(tab));
-        },
-      );
     }
     return const SizedBox.shrink();
   }
@@ -313,13 +280,6 @@ class _ReadingScreenState extends State<ReadingScreen>
 
     items.sort((a, b) => a.label.compareTo(b.label));
     return items;
-  }
-
-  void _showSaveWorkspaceDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => const WorkspaceSwitcherDialog(),
-    );
   }
 
   void closeTab(OpenedTab tab, BuildContext context) {
@@ -343,12 +303,5 @@ class _ReadingScreenState extends State<ReadingScreen>
           .read<TabsBloc>()
           .add(CloseOtherTabs(state.tabs[state.currentTabIndex]));
     }
-  }
-
-  void _showHistoryDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => const HistoryDialog(),
-    );
   }
 }

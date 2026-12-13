@@ -23,7 +23,7 @@ class App extends StatelessWidget {
             Locale("he", "IL"),
           ],
           locale: const Locale("he", "IL"),
-          title: 'אוצריא',
+          title: 'אוצריא לייט',
           theme: state.isDarkMode
               ? ThemeData.dark(useMaterial3: true)
               : ThemeData(

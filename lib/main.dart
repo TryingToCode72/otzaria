@@ -40,6 +40,7 @@ import 'package:flutter_settings_screens/flutter_settings_screens.dart';
 import 'package:otzaria/data/data_providers/hive_data_provider.dart';
 
 import 'package:search_engine/search_engine.dart';
+import 'package:otzaria/lite/portable.dart';
 
 /// Application entry point that initializes necessary components and launches the app.
 ///
@@ -156,12 +157,11 @@ Future<void> initialize() async {
 /// - Main library directory ('אוצריא')
 /// - Index directory for search functionality
 Future<void> createDirs() async {
-  createDirectoryIfNotExists(
-      '${Settings.getValue('key-library-path')}${Platform.pathSeparator}אוצריא');
-  createDirectoryIfNotExists(
-      '${Settings.getValue('key-library-path')}${Platform.pathSeparator}index');
-  createDirectoryIfNotExists(
-      '${Settings.getValue('key-library-path')}${Platform.pathSeparator}ref_index');
+  // Otzaria Lite does not build a search index, so only the library folder is
+  // needed. Never create folders inside a library we do not own.
+  final libraryPath = Settings.getValue<String>('key-library-path');
+  if (libraryPath == null || libraryPath == '.') return;
+  createDirectoryIfNotExists('$libraryPath${Platform.pathSeparator}אוצריא');
 }
 
 /// Initializes the library path based on the platform.
@@ -186,19 +186,26 @@ Future<void> initLibraryPath() async {
         'key-library-path', (await getExternalStorageDirectory())!.path);
   }
 
-  // Check existing library path setting
+  // Otzaria Lite (portable): keep the saved library path if it still holds a
+  // library; otherwise look for one next to the program (e.g. on the same USB
+  // drive, whose drive letter may change) or in C:/אוצריא.
   String? libraryPath = Settings.getValue('key-library-path');
-
-    if (libraryPath == null && (Platform.isLinux || Platform.isMacOS)) {
-    // Use the working directory for Linux and macOS
-    await Settings.setValue(
-        'key-library-path', '.');
+  final savedIsValid = libraryPath != null &&
+      Directory('$libraryPath${Platform.pathSeparator}אוצריא').existsSync();
+  if (!savedIsValid) {
+    final found = findPortableLibrary();
+    if (found != null) {
+      await Settings.setValue('key-library-path', found);
+      return;
+    }
   }
 
-  // Set default Windows path if not configured
+  if (libraryPath == null && (Platform.isLinux || Platform.isMacOS)) {
+    await Settings.setValue('key-library-path', '.');
+  }
+
   if (Platform.isWindows && libraryPath == null) {
-    libraryPath = 'C:/אוצריא';
-    Settings.setValue('key-library-path', libraryPath);
+    await Settings.setValue('key-library-path', 'C:/אוצריא');
   }
 }
 
@@ -216,7 +223,7 @@ void createDirectoryIfNotExists(String path) {
 }
 
 initHive() async {
-  Hive.defaultDirectory = (await getApplicationSupportDirectory()).path;
+  Hive.defaultDirectory = await portableDataDirectory();
 }
 
 Future<void> loadCerts() async {
