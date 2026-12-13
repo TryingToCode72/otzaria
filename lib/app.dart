@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:otzaria/settings/settings_bloc.dart';
 import 'package:otzaria/settings/settings_state.dart';
 import 'package:otzaria/navigation/main_window_screen.dart';
+import 'package:otzaria/lite/lite_theme.dart';
 
 class App extends StatelessWidget {
   const App({super.key});
@@ -24,19 +25,12 @@ class App extends StatelessWidget {
           ],
           locale: const Locale("he", "IL"),
           title: 'אוצריא לייט',
-          theme: state.isDarkMode
-              ? ThemeData.dark(useMaterial3: true)
-              : ThemeData(
-                  visualDensity: VisualDensity.adaptivePlatformDensity,
-                  fontFamily: 'Roboto',
-                  colorScheme: ColorScheme.fromSeed(
-                    seedColor: state.seedColor,
-                  ),
-                  textTheme: const TextTheme(
-                    bodyMedium:
-                        TextStyle(fontSize: 18.0, fontFamily: 'candara'),
-                  ),
-                ),
+          debugShowCheckedModeBanner: false,
+          // Otzaria Lite has no settings screen, so follow the system's
+          // light/dark preference (a saved dark-mode setting still wins).
+          theme: buildLiteTheme(Brightness.light, state.seedColor),
+          darkTheme: buildLiteTheme(Brightness.dark, state.seedColor),
+          themeMode: state.isDarkMode ? ThemeMode.dark : ThemeMode.system,
           home: const MainWindowScreen(),
         );
       },

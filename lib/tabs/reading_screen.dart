@@ -9,6 +9,7 @@ import 'package:otzaria/navigation/bloc/navigation_bloc.dart';
 import 'package:otzaria/navigation/bloc/navigation_event.dart';
 import 'package:otzaria/navigation/bloc/navigation_state.dart' show Screen;
 import 'package:otzaria/pdf_book/pdf_book_screen.dart';
+import 'package:otzaria/library/view/library_browser.dart' show LibraryMessage;
 import 'package:otzaria/tabs/bloc/tabs_bloc.dart';
 import 'package:otzaria/tabs/bloc/tabs_event.dart';
 import 'package:otzaria/tabs/bloc/tabs_state.dart';
@@ -59,27 +60,14 @@ class _ReadingScreenState extends State<ReadingScreen>
     return BlocBuilder<TabsBloc, TabsState>(
       builder: (context, state) {
         if (!state.hasOpenTabs) {
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.all(8.0),
-                  child: Text('לא נבחרו ספרים'),
+          return LibraryMessage(
+            icon: Icons.auto_stories_outlined,
+            title: 'אין ספר פתוח',
+            body: 'בחר ספר מהספרייה כדי להתחיל לקרוא.',
+            actionLabel: 'לספרייה',
+            onAction: () => context.read<NavigationBloc>().add(
+                  const NavigateToScreen(Screen.library),
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: TextButton(
-                    onPressed: () {
-                      context.read<NavigationBloc>().add(
-                            const NavigateToScreen(Screen.library),
-                          );
-                    },
-                    child: const Text('דפדף בספרייה'),
-                  ),
-                ),
-              ],
-            ),
           );
         }
 

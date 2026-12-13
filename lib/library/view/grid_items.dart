@@ -1,28 +1,138 @@
 import 'package:flutter/material.dart';
 import 'package:otzaria/library/models/library.dart';
 import 'package:otzaria/models/books.dart';
-import 'dart:math';
 
+/// Section heading for a sub-folder inside the current folder.
 class HeaderItem extends StatelessWidget {
   final Category category;
 
-  const HeaderItem({
-    Key? key,
-    required this.category,
-  }) : super(key: key);
+  const HeaderItem({Key? key, required this.category}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Text(category.title,
-          style: TextStyle(
-            fontSize: 20,
-            color: Theme.of(context).colorScheme.secondary,
-          )),
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(4, 24, 4, 10),
+        child: Row(
+          children: [
+            Icon(Icons.folder_open_rounded,
+                size: 20, color: theme.colorScheme.primary),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                category.title,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Divider(color: theme.colorScheme.outlineVariant),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
+
+/// Shared tile layout for folders and books: icon, title, optional subtitle.
+class _LibraryTile extends StatelessWidget {
+  final IconData icon;
+  final Color iconBackground;
+  final Color iconColor;
+  final String title;
+  final String? subtitle;
+  final String? tooltip;
+  final VoidCallback onTap;
+  final bool isFolder;
+
+  const _LibraryTile({
+    required this.icon,
+    required this.iconBackground,
+    required this.iconColor,
+    required this.title,
+    required this.onTap,
+    required this.isFolder,
+    this.subtitle,
+    this.tooltip,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget tile = Card(
+      child: InkWell(
+        onTap: onTap,
+        mouseCursor: SystemMouseCursors.click,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: iconBackground,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: iconColor, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        height: 1.25,
+                      ),
+                    ),
+                    if (subtitle != null && subtitle!.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (isFolder)
+                Icon(Icons.chevron_right_rounded,
+                    color: theme.colorScheme.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (tooltip != null && tooltip!.isNotEmpty) {
+      tile = Tooltip(message: tooltip!, child: tile);
+    }
+    return Semantics(
+      button: true,
+      label: isFolder ? 'תיקייה $title' : 'ספר $title',
+      excludeSemantics: true,
+      child: tile,
+    );
+  }
+}
+
+String _countLabel(int n, String one, String many) =>
+    n == 1 ? one : '$n $many';
 
 class CategoryGridItem extends StatelessWidget {
   final Category category;
@@ -36,58 +146,22 @@ class CategoryGridItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: InkWell(
-        mouseCursor: SystemMouseCursors.click,
-        borderRadius: BorderRadius.circular(12.0),
-        hoverColor: Theme.of(context).colorScheme.secondary.withOpacity(0.1),
-        hoverDuration: Durations.medium1,
-        onTap: () => onCategoryClickCallback(),
-        child: Align(
-            alignment: Alignment.topRight,
-            child: Row(
-              children: [
-                Expanded(
-                  child: ListTile(
-                    mouseCursor: SystemMouseCursors.click,
-                    title: Text(
-                      category.title,
-                      style: const TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ),
-                category.shortDescription.isEmpty
-                    ? const SizedBox.shrink()
-                    : Tooltip(
-                        richMessage: WidgetSpan(
-                            alignment: PlaceholderAlignment.baseline,
-                            baseline: TextBaseline.alphabetic,
-                            child: Container(
-                              padding: const EdgeInsets.all(10),
-                              constraints: const BoxConstraints(maxWidth: 250),
-                              child: Text(
-                                category.shortDescription,
-                                style: TextStyle(
-                                    fontSize: 13,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onPrimary),
-                              ),
-                            )),
-                        child: IconButton(
-                          mouseCursor: SystemMouseCursors.basic,
-                          onPressed: () {},
-                          icon: const Icon(Icons.info_outline),
-                          color: Theme.of(context)
-                              .colorScheme
-                              .secondary
-                              .withOpacity(0.6),
-                        ),
-                      )
-              ],
-            )),
-      ),
+    final scheme = Theme.of(context).colorScheme;
+    final books = category.books.length;
+    final folders = category.subCategories.length;
+    final parts = <String>[
+      if (folders > 0) _countLabel(folders, 'תיקייה אחת', 'תיקיות'),
+      if (books > 0) _countLabel(books, 'ספר אחד', 'ספרים'),
+    ];
+    return _LibraryTile(
+      icon: Icons.folder_rounded,
+      iconBackground: scheme.secondaryContainer,
+      iconColor: scheme.onSecondaryContainer,
+      title: category.title,
+      subtitle: parts.join(' · '),
+      tooltip: category.shortDescription,
+      onTap: onCategoryClickCallback,
+      isFolder: true,
     );
   }
 }
@@ -106,152 +180,57 @@ class BookGridItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      child: Card(
-        child: InkWell(
-          mouseCursor: SystemMouseCursors.click,
-          borderRadius: BorderRadius.circular(12.0),
-          hoverColor: Theme.of(context).colorScheme.secondary.withOpacity(0.1),
-          onTap: () => onBookClickCallback(),
-          hoverDuration: Durations.medium1,
-          child: Align(
-            alignment: Alignment.topRight,
-            child: Row(
-              children: [
-                book is PdfBook
-                    ? Padding(
-                        padding: const EdgeInsets.fromLTRB(0, 0, 10, 0),
-                        child: Icon(Icons.picture_as_pdf,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .secondary
-                                .withOpacity(0.6)),
-                      )
-                    : book is ExternalBook
-                        ? Padding(
-                            padding: const EdgeInsets.fromLTRB(0, 0, 10, 0),
-                            child: Image.asset(
-                              (book as ExternalBook)
-                                      .link
-                                      .toString()
-                                      .contains('tablet.otzar.org')
-                                  ? 'assets/logos/otzar.ico'
-                                  : 'assets/logos/hebrew_books.png',
-                              width: 20,
-                              height: 20,
-                              fit: BoxFit.contain,
-                            ),
-                          )
-                        : Padding(
-                            padding: const EdgeInsets.fromLTRB(0, 0, 10, 0),
-                            child: Icon(Icons.article,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .secondary
-                                    .withOpacity(0.6)),
-                          ),
-                Expanded(
-                  child: ListTile(
-                    mouseCursor: SystemMouseCursors.click,
-                    title: RichText(
-                      text: TextSpan(
-                        children: [
-                          TextSpan(
-                            text: book.title,
-                            style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: Theme.of(context).colorScheme.primary),
-                          ),
-                          showTopics
-                              ? TextSpan(
-                                  text: '\n${book.topics}',
-                                  style: TextStyle(
-                                      fontSize: 11,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .primary
-                                          .withOpacity(0.9)),
-                                )
-                              : const TextSpan()
-                        ],
-                      ),
-                    ),
-                    subtitle: Text(
-                        (book.author == "" || book.author == null)
-                            ? ''
-                            : ('${book.author!}\n${book.pubDate ?? ''}'),
-                        style: const TextStyle(fontSize: 13)),
-                  ),
-                ),
-                book.heShortDesc == null || book.heShortDesc == ''
-                    ? const SizedBox.shrink()
-                    : Tooltip(
-                        richMessage: WidgetSpan(
-                            alignment: PlaceholderAlignment.baseline,
-                            baseline: TextBaseline.alphabetic,
-                            child: Container(
-                              padding: const EdgeInsets.all(10),
-                              constraints: const BoxConstraints(maxWidth: 250),
-                              child: Text(
-                                book.heShortDesc!,
-                                style: TextStyle(
-                                    fontSize: 13,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onPrimary),
-                              ),
-                            )),
-                        child: IconButton(
-                          mouseCursor: SystemMouseCursors.basic,
-                          onPressed: () {},
-                          icon: const Icon(Icons.info_outline),
-                          color: Theme.of(context)
-                              .colorScheme
-                              .secondary
-                              .withOpacity(0.6),
-                        ),
-                      ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    final scheme = Theme.of(context).colorScheme;
+    final author = book.author ?? '';
+    final subtitle = showTopics
+        ? book.topics
+        : [author, book.pubDate ?? ''].where((s) => s.isNotEmpty).join(' · ');
+    return _LibraryTile(
+      icon: book is PdfBook
+          ? Icons.picture_as_pdf_rounded
+          : Icons.menu_book_rounded,
+      iconBackground: scheme.primaryContainer,
+      iconColor: scheme.onPrimaryContainer,
+      title: book.title,
+      subtitle: subtitle,
+      tooltip: book.heShortDesc,
+      onTap: onBookClickCallback,
+      isFolder: false,
     );
   }
 }
 
+/// Responsive grid of library tiles. Tiles are at most ~300px wide and grow
+/// in height with the system text size so titles are never clipped.
 class MyGridView extends StatelessWidget {
   final Future<List<Widget>> items;
 
   const MyGridView({Key? key, required this.items}) : super(key: key);
+
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        return FutureBuilder(
-            future: items,
-            builder: (context, snapshot) {
-              if (snapshot.hasData) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 45),
-                  child: GridView.builder(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        //max number of items per row is 5 and min is 1
-                        crossAxisCount:
-                            max(1, min(constraints.maxWidth ~/ 250, 5)),
-                        childAspectRatio: 2,
-                        crossAxisSpacing: 4,
-                        mainAxisSpacing: 4),
-                    itemCount: snapshot.data!.length,
-                    itemBuilder: (context, index) => snapshot.data![index],
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                  ),
-                );
-              }
-              return const Center(child: CircularProgressIndicator());
-            });
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    return FutureBuilder<List<Widget>>(
+      future: items,
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return GridView.builder(
+          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 300,
+            mainAxisExtent: 76 * textScale.clamp(1.0, 2.0),
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+          ),
+          itemCount: snapshot.data!.length,
+          itemBuilder: (context, index) => snapshot.data![index],
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+        );
       },
     );
   }

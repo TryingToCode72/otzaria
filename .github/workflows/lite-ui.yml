@@ -1,0 +1,31 @@
+name: "Otzaria Lite - UI screenshots"
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - otzaria-lite
+  workflow_dispatch:
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Flutter 3.32.8
+        run: |
+          git clone --depth 1 --branch 3.32.8 https://github.com/flutter/flutter.git "$HOME/flutter"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+      - name: Render screenshots
+        run: |
+          flutter config --no-analytics
+          flutter pub get
+          flutter analyze lib/lite lib/library/view lib/tabs/reading_screen.dart lib/navigation lib/app.dart --no-fatal-infos --no-fatal-warnings
+          flutter test test/lite --update-goldens
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: otzaria-lite-ui-screenshots
+          path: test/lite/goldens/

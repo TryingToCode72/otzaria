@@ -36,7 +36,7 @@ class SettingsRepository {
       ),
       'paddingSize':
           _settings.getValue<double>(keyPaddingSize, defaultValue: 10),
-      'fontSize': _settings.getValue<double>(keyFontSize, defaultValue: 16),
+      'fontSize': _settings.getValue<double>(keyFontSize, defaultValue: 22),
       'fontFamily': _settings.getValue<String>(
         keyFontFamily,
         defaultValue: 'FrankRuhlCLM',
