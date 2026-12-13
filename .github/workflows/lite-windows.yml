@@ -17,10 +17,10 @@ jobs:
 
       # Pinned to the Flutter version that matches pubspec.lock. Newer stable
       # releases cannot resolve this project's dependencies.
-      - name: Install Flutter 3.29.3
+      - name: Install Flutter 3.32.8
         shell: pwsh
         run: |
-          git clone --depth 1 --branch 3.29.3 https://github.com/flutter/flutter.git C:\flutter
+          git clone --depth 1 --branch 3.32.8 https://github.com/flutter/flutter.git C:\flutter
           "C:\flutter\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Build Flutter Windows app
