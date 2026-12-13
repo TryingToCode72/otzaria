@@ -144,7 +144,7 @@ class LibraryBreadcrumb extends StatelessWidget {
       final isLast = i == chain.length - 1;
       final label = i == 0 ? 'ספרייה' : chain[i].title;
       if (i > 0) {
-        children.add(Icon(Icons.chevron_right_rounded,
+        children.add(InwardChevron(
             size: 18, color: theme.colorScheme.onSurfaceVariant));
       }
       children.add(isLast

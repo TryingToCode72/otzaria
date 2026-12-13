@@ -112,8 +112,7 @@ class _LibraryTile extends StatelessWidget {
                 ),
               ),
               if (isFolder)
-                Icon(Icons.chevron_right_rounded,
-                    color: theme.colorScheme.onSurfaceVariant),
+                InwardChevron(color: theme.colorScheme.onSurfaceVariant),
             ],
           ),
         ),
@@ -232,6 +231,25 @@ class MyGridView extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
         );
       },
+    );
+  }
+}
+
+/// "Go into" arrow for a right-to-left UI: always points left (‹), whatever
+/// the icon font does with mirroring.
+class InwardChevron extends StatelessWidget {
+  final Color? color;
+  final double size;
+
+  const InwardChevron({super.key, this.color, this.size = 24});
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Icon(Icons.chevron_left_rounded, color: color, size: size),
+      ),
     );
   }
 }
